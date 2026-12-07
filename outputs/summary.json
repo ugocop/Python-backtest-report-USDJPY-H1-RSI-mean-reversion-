@@ -1,0 +1,53 @@
+{
+  "symbol": "USDJPY",
+  "timeframe": "H1",
+  "split_date": "2025-01-01",
+  "metrics": {
+    "All": {
+      "trades": 636,
+      "wins": 267,
+      "losses": 369,
+      "win_rate": 0.419811320754717,
+      "profit_factor": 0.8640662697372758,
+      "average_r": -0.08012902976006256,
+      "net_r": -50.962062927399785,
+      "max_drawdown_pct": 30.59953571614944,
+      "exit_reasons": {
+        "sl": 363,
+        "rsi_exit": 273,
+        "end_of_data": 0
+      }
+    },
+    "IS": {
+      "trades": 348,
+      "wins": 146,
+      "losses": 202,
+      "win_rate": 0.41954022988505746,
+      "profit_factor": 0.7946775636725872,
+      "average_r": -0.12016735812418587,
+      "net_r": -41.81824062721668,
+      "max_drawdown_pct": 23.411441100855882,
+      "exit_reasons": {
+        "sl": 197,
+        "rsi_exit": 151,
+        "end_of_data": 0
+      }
+    },
+    "OOS": {
+      "trades": 288,
+      "wins": 121,
+      "losses": 167,
+      "win_rate": 0.4201388888888889,
+      "profit_factor": 0.9466000106511264,
+      "average_r": -0.03174938298674688,
+      "net_r": -9.143822300183102,
+      "max_drawdown_pct": 30.09805998503998,
+      "exit_reasons": {
+        "sl": 166,
+        "rsi_exit": 122,
+        "end_of_data": 0
+      }
+    }
+  },
+  "disclaimer": "This is a coding showcase of a Python backtest and report. It does not guarantee profit, maximum drawdown, or success in any funded-account evaluation. Past backtest results are not live results."
+}
