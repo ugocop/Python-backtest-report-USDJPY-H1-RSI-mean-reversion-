@@ -26,30 +26,72 @@ def _frame(n: int = 30, start: str = "2024-01-01") -> pd.DataFrame:
 
 
 def test_stop_priority_when_rsi_exit_also_applies(monkeypatch) -> None:
-    """On a bar where SL is hit and RSI exit would apply, reason is sl."""
+    """While open (not pending), stop is checked before RSI exit is scheduled."""
     df = _frame(25)
 
-    # Signal on bar 16 (need warmup max(14,14)+1 = 15, so index >= 15)
-    # Entry at bar 17 open. SL = entry - 1.0. Bar 18 hits stop and has RSI >= 50.
     df.iloc[17, df.columns.get_loc("open")] = 100.0
     df.iloc[17, df.columns.get_loc("high")] = 100.2
     df.iloc[17, df.columns.get_loc("low")] = 99.8
     df.iloc[17, df.columns.get_loc("close")] = 100.0
 
-    # Bar 18: trade open, low through SL, RSI will be set high
+    # Bar 18: still open; low through SL and RSI would also exit on close
     df.iloc[18, df.columns.get_loc("open")] = 99.9
     df.iloc[18, df.columns.get_loc("high")] = 100.0
-    df.iloc[18, df.columns.get_loc("low")] = 98.5  # through SL
+    df.iloc[18, df.columns.get_loc("low")] = 98.5
     df.iloc[18, df.columns.get_loc("close")] = 98.8
 
     def fake_indicators(data, rsi_period=14, atr_period=14):
         out = data.copy()
-        out["rsi"] = 50.0
+        out["rsi"] = 40.0
         out["atr"] = 1.0
-        # Cross above 30 on bar 16: prev <= 30, cur > 30
         out.iloc[15, out.columns.get_loc("rsi")] = 25.0
         out.iloc[16, out.columns.get_loc("rsi")] = 35.0
-        # On entry bar and stop bar, RSI already >= 50 so exit would also apply
+        # Entry bar: no RSI exit yet
+        out.iloc[17, out.columns.get_loc("rsi")] = 40.0
+        # Same bar as stop hit: RSI exit would apply, but stop wins first
+        out.iloc[18, out.columns.get_loc("rsi")] = 60.0
+        return out
+
+    monkeypatch.setattr(engine_mod, "add_indicators", fake_indicators)
+
+    cfg = EngineConfig(
+        pip_size=0.01,
+        spread_pips=0.0,
+        slippage_pips=0.0,
+        sl_atr_mult=1.0,  # SL = 99.0
+        strategy=StrategyParams(allow_short=False, allow_long=True),
+        split_date=pd.Timestamp("2025-01-01", tz="UTC"),
+    )
+    trades, _ = run_backtest(df, cfg)
+    assert len(trades) >= 1
+    row = trades.iloc[0]
+    assert row["exit_reason"] == "sl"
+    assert row["side"] == "long"
+    assert abs(float(row["exit_price"]) - 99.0) < 1e-9
+
+
+def test_pending_rsi_exit_ignores_midbar_stop(monkeypatch) -> None:
+    """Scheduled RSI exit fills at open even if that bar later touches the SL."""
+    df = _frame(25)
+
+    df.iloc[17, df.columns.get_loc("open")] = 100.0
+    df.iloc[17, df.columns.get_loc("high")] = 100.2
+    df.iloc[17, df.columns.get_loc("low")] = 99.8
+    df.iloc[17, df.columns.get_loc("close")] = 100.0
+
+    # Bar 18: open clean of SL, but low later through SL
+    df.iloc[18, df.columns.get_loc("open")] = 99.9
+    df.iloc[18, df.columns.get_loc("high")] = 100.0
+    df.iloc[18, df.columns.get_loc("low")] = 98.5
+    df.iloc[18, df.columns.get_loc("close")] = 98.8
+
+    def fake_indicators(data, rsi_period=14, atr_period=14):
+        out = data.copy()
+        out["rsi"] = 40.0
+        out["atr"] = 1.0
+        out.iloc[15, out.columns.get_loc("rsi")] = 25.0
+        out.iloc[16, out.columns.get_loc("rsi")] = 35.0
+        # Schedule RSI exit on entry bar close
         out.iloc[17, out.columns.get_loc("rsi")] = 55.0
         out.iloc[18, out.columns.get_loc("rsi")] = 60.0
         return out
@@ -60,19 +102,15 @@ def test_stop_priority_when_rsi_exit_also_applies(monkeypatch) -> None:
         pip_size=0.01,
         spread_pips=0.0,
         slippage_pips=0.0,
-        sl_atr_mult=1.0,  # stop distance = 1.0 → SL = 99.0
+        sl_atr_mult=1.0,
         strategy=StrategyParams(allow_short=False, allow_long=True),
         split_date=pd.Timestamp("2025-01-01", tz="UTC"),
     )
     trades, _ = run_backtest(df, cfg)
     assert len(trades) >= 1
-    # First trade should exit on stop (not rsi_exit), because stop checked first
-    # While open on bar 17, RSI>=50 schedules pending_exit. On bar 18 stop hits.
     row = trades.iloc[0]
-    assert row["exit_reason"] == "sl"
-    assert row["side"] == "long"
-    # SL was entry(100) - 1 = 99; low hit SL without gap → exit at SL
-    assert abs(float(row["exit_price"]) - 99.0) < 1e-9
+    assert row["exit_reason"] == "rsi_exit"
+    assert abs(float(row["exit_price"]) - 99.9) < 1e-9
 
 
 def test_gap_through_stop_exits_at_open(monkeypatch) -> None:

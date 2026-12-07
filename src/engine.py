@@ -212,39 +212,50 @@ def run_backtest(df: pd.DataFrame, cfg: EngineConfig) -> tuple[pd.DataFrame, pd.
             stopped = False
             stop_exit_price = None
 
-            if side == "long":
-                if float(lows[i]) <= sl:
-                    if float(opens[i]) <= sl:
-                        stop_exit_price = float(opens[i]) - cost
-                    else:
-                        stop_exit_price = sl - cost
-                    stopped = True
-            else:  # short
-                if float(highs[i]) >= sl:
-                    if float(opens[i]) >= sl:
-                        stop_exit_price = float(opens[i]) + cost
-                    else:
-                        stop_exit_price = sl + cost
-                    stopped = True
-
-            # If we had a pending RSI exit and this open went through SL, stop wins
+            # Pending RSI exit fills at this open unless the open itself gaps
+            # through the stop. Mid-bar stop touches after a clean open do not
+            # override the scheduled RSI exit (README / spec simplification).
             if state == "pending_exit" and pending_exit is not None:
+                open_px = float(opens[i])
+                gap_through = (
+                    (side == "long" and open_px <= sl)
+                    or (side == "short" and open_px >= sl)
+                )
+                if gap_through:
+                    if side == "long":
+                        stop_exit_price = open_px - cost
+                    else:
+                        stop_exit_price = open_px + cost
+                    close_trade(i, stop_exit_price, "sl")
+                else:
+                    if side == "long":
+                        xp = open_px - cost
+                    else:
+                        xp = open_px + cost
+                    close_trade(i, xp, pending_exit.reason)
+            else:
+                if side == "long":
+                    if float(lows[i]) <= sl:
+                        if float(opens[i]) <= sl:
+                            stop_exit_price = float(opens[i]) - cost
+                        else:
+                            stop_exit_price = sl - cost
+                        stopped = True
+                else:  # short
+                    if float(highs[i]) >= sl:
+                        if float(opens[i]) >= sl:
+                            stop_exit_price = float(opens[i]) + cost
+                        else:
+                            stop_exit_price = sl + cost
+                        stopped = True
+
                 if stopped:
                     close_trade(i, stop_exit_price, "sl")  # type: ignore[arg-type]
-                else:
-                    # Fill RSI exit at this open with costs
-                    if side == "long":
-                        xp = float(opens[i]) - cost
-                    else:
-                        xp = float(opens[i]) + cost
-                    close_trade(i, xp, pending_exit.reason)
-            elif stopped:
-                close_trade(i, stop_exit_price, "sl")  # type: ignore[arg-type]
-            elif state == "open":
-                # Check RSI mean-reversion exit on close → schedule next open
-                if rsi_exit_flag(float(rsi.iloc[i]), side, cfg.strategy.rsi_exit):
-                    pending_exit = _PendingExit(reason="rsi_exit")
-                    state = "pending_exit"
+                elif state == "open":
+                    # RSI mean-reversion exit on close → schedule next open
+                    if rsi_exit_flag(float(rsi.iloc[i]), side, cfg.strategy.rsi_exit):
+                        pending_exit = _PendingExit(reason="rsi_exit")
+                        state = "pending_exit"
 
         # --- New entry signal only when flat (and nothing scheduled) ---
         if state == "flat":

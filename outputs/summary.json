@@ -5,31 +5,31 @@
   "metrics": {
     "All": {
       "trades": 636,
-      "wins": 267,
-      "losses": 369,
-      "win_rate": 0.419811320754717,
-      "profit_factor": 0.8640662697372758,
-      "average_r": -0.08012902976006256,
-      "net_r": -50.962062927399785,
-      "max_drawdown_pct": 30.59953571614944,
+      "wins": 268,
+      "losses": 368,
+      "win_rate": 0.42138364779874216,
+      "profit_factor": 0.8691696033385146,
+      "average_r": -0.0768570916925799,
+      "net_r": -48.881110316480815,
+      "max_drawdown_pct": 29.958011559738708,
       "exit_reasons": {
-        "sl": 363,
-        "rsi_exit": 273,
+        "sl": 361,
+        "rsi_exit": 275,
         "end_of_data": 0
       }
     },
     "IS": {
       "trades": 348,
-      "wins": 146,
-      "losses": 202,
-      "win_rate": 0.41954022988505746,
-      "profit_factor": 0.7946775636725872,
-      "average_r": -0.12016735812418587,
-      "net_r": -41.81824062721668,
-      "max_drawdown_pct": 23.411441100855882,
+      "wins": 147,
+      "losses": 201,
+      "win_rate": 0.4224137931034483,
+      "profit_factor": 0.8027001236062529,
+      "average_r": -0.11488245226758587,
+      "net_r": -39.97909338911988,
+      "max_drawdown_pct": 22.703471620456984,
       "exit_reasons": {
-        "sl": 197,
-        "rsi_exit": 151,
+        "sl": 196,
+        "rsi_exit": 152,
         "end_of_data": 0
       }
     },
@@ -38,13 +38,13 @@
       "wins": 121,
       "losses": 167,
       "win_rate": 0.4201388888888889,
-      "profit_factor": 0.9466000106511264,
-      "average_r": -0.03174938298674688,
-      "net_r": -9.143822300183102,
-      "max_drawdown_pct": 30.09805998503998,
+      "profit_factor": 0.9479386376027403,
+      "average_r": -0.03090978099778099,
+      "net_r": -8.902016927360926,
+      "max_drawdown_pct": 13.568632525191218,
       "exit_reasons": {
-        "sl": 166,
-        "rsi_exit": 122,
+        "sl": 165,
+        "rsi_exit": 123,
         "end_of_data": 0
       }
     }

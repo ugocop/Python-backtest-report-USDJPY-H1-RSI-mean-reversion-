@@ -16,21 +16,28 @@ def _max_drawdown_pct(equity: pd.Series) -> float:
     return float(dd.max()) if len(dd) else 0.0
 
 
-def _subset_metrics(
-    trades: pd.DataFrame,
-    equity_curve: pd.DataFrame | None,
-    label: str,
-) -> dict[str, Any]:
+def equity_from_r(
+    r_values: pd.Series | list[float],
+    start_equity: float,
+    risk_percent: float,
+) -> pd.Series:
+    """Rebuild an equity path from R multiples, starting at start_equity."""
+    eq = [float(start_equity)]
+    for r in r_values:
+        eq.append(eq[-1] * (1.0 + float(r) * risk_percent / 100.0))
+    return pd.Series(eq, dtype=float)
+
+
+def _subset_metrics(trades: pd.DataFrame) -> dict[str, Any]:
     if trades is None or trades.empty:
         sub = trades.iloc[0:0] if trades is not None else pd.DataFrame()
     else:
-        sub = trades if label == "All" else trades[trades["sample"] == label]
+        sub = trades
 
     n = int(len(sub))
     wins = int((sub["r_multiple"] > 0).sum()) if n else 0
     losses = int((sub["r_multiple"] <= 0).sum()) if n else 0
-    win_rate: float | None
-    win_rate = (wins / n) if n else None
+    win_rate: float | None = (wins / n) if n else None
 
     pos_r = float(sub.loc[sub["r_multiple"] > 0, "r_multiple"].sum()) if n else 0.0
     neg_r = float(sub.loc[sub["r_multiple"] < 0, "r_multiple"].sum()) if n else 0.0
@@ -50,17 +57,6 @@ def _subset_metrics(
         for k in exit_reasons:
             exit_reasons[k] = int(counts.get(k, 0))
 
-    # Max DD: for All use full equity curve; for IS/OOS rebuild from trade equity path
-    if label == "All" and equity_curve is not None and not equity_curve.empty:
-        max_dd = _max_drawdown_pct(equity_curve["equity"])
-    elif n and "equity_after" in sub.columns:
-        # Reconstruct a stepwise equity series from closed trades in order
-        eq = sub["equity_after"].astype(float)
-        # Prepend start if we can infer it
-        max_dd = _max_drawdown_pct(eq)
-    else:
-        max_dd = 0.0
-
     return {
         "trades": n,
         "wins": wins,
@@ -69,7 +65,7 @@ def _subset_metrics(
         "profit_factor": profit_factor,
         "average_r": avg_r,
         "net_r": net_r,
-        "max_drawdown_pct": max_dd,
+        "max_drawdown_pct": 0.0,
         "exit_reasons": exit_reasons,
     }
 
@@ -78,35 +74,36 @@ def compute_metrics(
     trades: pd.DataFrame,
     equity_curve: pd.DataFrame,
     start_equity: float = 10000.0,
+    risk_percent: float = 0.5,
 ) -> dict[str, Any]:
-    """Return metrics dict with keys All, IS, OOS."""
-    # For IS/OOS drawdown, build equity path from start through those trades only
+    """Return metrics dict with keys All, IS, OOS.
+
+    Max drawdown for All uses the full engine equity curve. For IS and OOS,
+    equity is rebuilt from that slice's own R multiples starting at
+    ``start_equity`` so prior-window losses are not counted as later-window DD.
+    """
     result: dict[str, Any] = {}
     for label in ("All", "IS", "OOS"):
-        if label == "All":
-            result[label] = _subset_metrics(trades, equity_curve, label)
+        if trades is None or trades.empty:
+            sub = pd.DataFrame()
+        elif label == "All":
+            sub = trades
         else:
-            if trades is None or trades.empty:
-                sub = pd.DataFrame()
-            else:
-                sub = trades[trades["sample"] == label].copy()
-            if sub.empty:
-                result[label] = _subset_metrics(sub, None, "All")
-            else:
-                # Build equity series: start_equity then each trade's equity_after
-                # Recalculate equity path for this sample only (independent path)
-                eq_vals = [start_equity]
-                # Use r_multiple sequence for this sample from the shared equity would
-                # mix samples; rebuild from R and risk — but risk compounds on full
-                # equity. Spec: max DD % of the equity curve. For IS/OOS use the
-                # subset of the full equity curve between first and last trade in sample,
-                # or reconstruct from equity_after values with start.
-                eq_series = pd.Series(
-                    [start_equity] + sub["equity_after"].astype(float).tolist()
-                )
-                m = _subset_metrics(sub, None, "All")
-                m["max_drawdown_pct"] = _max_drawdown_pct(eq_series)
-                result[label] = m
+            sub = trades[trades["sample"] == label].copy()
+
+        m = _subset_metrics(sub)
+        if label == "All" and equity_curve is not None and not equity_curve.empty:
+            m["max_drawdown_pct"] = _max_drawdown_pct(equity_curve["equity"])
+        elif not sub.empty and "r_multiple" in sub.columns:
+            eq_series = equity_from_r(
+                sub["r_multiple"].tolist(),
+                start_equity=start_equity,
+                risk_percent=risk_percent,
+            )
+            m["max_drawdown_pct"] = _max_drawdown_pct(eq_series)
+        else:
+            m["max_drawdown_pct"] = 0.0
+        result[label] = m
     return result
 
 

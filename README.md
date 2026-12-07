@@ -57,11 +57,11 @@ Default split: entry time before **2025-01-01 00:00 UTC** → IS; otherwise OOS.
 
 | Sample | Trades | Win rate | Profit factor | Net R | Max DD % |
 | ------ | -----: | -------: | ------------: | ----: | -------: |
-| All    | 636    | 42.0%    | 0.86          | −51.0 | 30.6     |
-| IS     | 348    | 42.0%    | 0.79          | −41.8 | 23.4     |
-| OOS    | 288    | 42.0%    | 0.95          | −9.1  | 30.1     |
+| All    | 636    | 42.0%    | 0.87          | −48.9 | 30.0     |
+| IS     | 348    | 42.0%    | 0.80          | −40.0 | 22.7     |
+| OOS    | 288    | 42.0%    | 0.95          | −8.9  | 13.6     |
 
-Both windows lose after costs. OOS is **less negative** on average R and profit factor than IS, but still unprofitable, and drawdown remains deep. With no tuning after seeing OOS, this rule set does not clear friction on USDJPY H1 in this sample — the report is meant to show that clearly.
+Both windows lose after costs. OOS is **less negative** on average R and profit factor than IS, and its standalone max drawdown (rebuilt from OOS R only, starting at 10,000) is about 13.6% — still unprofitable, but not as deep as the full-path trough. With no tuning after seeing OOS, this rule set does not clear friction on USDJPY H1 in this sample — the report is meant to show that clearly.
 
 ## Disclaimer
 

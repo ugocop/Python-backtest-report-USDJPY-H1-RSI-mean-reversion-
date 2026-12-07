@@ -125,7 +125,12 @@ def main(argv: list[str] | None = None) -> int:
 
     print("Running backtest ...")
     trades, equity = run_backtest(df, engine_cfg)
-    metrics = compute_metrics(trades, equity, start_equity=engine_cfg.start_equity)
+    metrics = compute_metrics(
+        trades,
+        equity,
+        start_equity=engine_cfg.start_equity,
+        risk_percent=engine_cfg.risk_percent,
+    )
 
     trades_path = output_dir / "trades.csv"
     summary_path = output_dir / "summary.json"
