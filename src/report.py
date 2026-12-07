@@ -108,7 +108,7 @@ def _read_source_line(source_path: Path) -> str:
     bits = []
     for line in lines:
         if line.startswith("- **"):
-            bits.append(line.lstrip("- ").strip())
+            bits.append(line.lstrip("- ").replace("**", "").strip())
         if len(bits) >= 4:
             break
     return " | ".join(bits) if bits else "See data/SOURCE.md"

@@ -61,7 +61,11 @@ Default split: entry time before **2025-01-01 00:00 UTC** → IS; otherwise OOS.
 | IS     | 348    | 42.0%    | 0.80          | −40.0 | 22.7     |
 | OOS    | 288    | 42.0%    | 0.95          | −8.9  | 13.6     |
 
-Both windows lose after costs. OOS is **less negative** on average R and profit factor than IS, and its standalone max drawdown (rebuilt from OOS R only, starting at 10,000) is about 13.6% — still unprofitable, but not as deep as the full-path trough. With no tuning after seeing OOS, this rule set does not clear friction on USDJPY H1 in this sample — the report is meant to show that clearly.
+Both windows lose after costs. OOS is **less negative** on average R and profit factor than IS, and its standalone max drawdown (rebuilt from OOS R only, starting at 10,000) is about 13.6% — still unprofitable, but not as deep as the full-path trough. With no tuning after seeing OOS, this rule set does not clear friction on USDJPY H1 in this sample — the report is meant to show that clearly. Final equity on this run is 7,741.55 account units.
+
+![Report top: settings and assumptions](docs/screenshots/01_report_top.png)
+
+![All / IS / OOS metrics](docs/screenshots/02_metrics_table.png)
 
 ## Disclaimer
 
